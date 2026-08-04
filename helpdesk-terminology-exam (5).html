@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Helpdesk Terminology Trainer</title>
+<style>
+  :root {
+    --ink: #1c1f26;
+    --paper: #f6f4ef;
+    --panel: #ffffff;
+    --line: #dedad0;
+    --muted: #6b6f76;
+    --accent: #2f5d4f;
+    --accent-soft: #e4ede9;
+    --warn: #b3541e;
+    --warn-soft: #fbe8d9;
+    --bad: #9a3324;
+    --bad-soft: #f6e3df;
+    --good: #3a7d4c;
+    --good-soft: #e3f0e5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  h1 { font-size: 24px; margin: 0; font-weight: 700; }
+  .tag {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 24px;
+  }
+
+  /* ---- Mode select screen ---- */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .mode-grid { grid-template-columns: 1fr; } }
+  .mode-icon.glossary { background: #eee6f5; color: #5b3a91; }
+
+  /* ---- Glossary screen ---- */
+  .glossary-search {
+    width: 100%;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    margin-bottom: 18px;
+  }
+  .glossary-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .glossary-list { display: flex; flex-direction: column; gap: 10px; }
+  .glossary-item {
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+  .glossary-term {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .glossary-def {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .glossary-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 24px 0;
+  }
+  .mode-card {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 20px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .mode-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mode-card h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mode-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .mode-icon {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .mode-icon.exam { background: var(--warn-soft); color: var(--warn); }
+
+  .intro-note {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 18px 0 0;
+    line-height: 1.6;
+  }
+
+  /* ---- Quiz screen ---- */
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .timer { font-weight: 700; }
+  .timer.low { color: var(--bad); }
+  .progress-bar {
+    height: 4px;
+    background: var(--line);
+    margin-bottom: 22px;
+    position: relative;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease;
+  }
+  .question-text {
+    font-size: 19px;
+    line-height: 1.5;
+    margin: 0 0 20px;
+  }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option {
+    border: 2px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 16px 18px;
+    text-align: left;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(28,31,38,0.04);
+    transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease, transform 0.06s ease;
+  }
+  .option span { color: inherit; }
+  .option:hover { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 2px 6px rgba(47,93,79,0.15); }
+  .option:active { transform: scale(0.995); }
+  .option.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 6px rgba(47,93,79,0.2);
+  }
+  .option.correct {
+    border-color: var(--good);
+    background: var(--good-soft);
+    box-shadow: 0 0 0 3px rgba(58,125,76,0.15);
+  }
+  .option.incorrect {
+    border-color: var(--bad);
+    background: var(--bad-soft);
+    box-shadow: 0 0 0 3px rgba(154,51,36,0.15);
+  }
+  .option .letter {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .option.selected .letter { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .option.correct .letter { border-color: var(--good); background: var(--good); color: #fff; }
+  .option.incorrect .letter { border-color: var(--bad); background: var(--bad); color: #fff; }
+  .option[disabled] { cursor: default; }
+  .option[disabled]:hover { transform: none; }
+
+  .explain {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--paper);
+    border-left: 3px solid var(--accent);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .explain.wrong { border-left-color: var(--bad); }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 22px;
+  }
+  button {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 9px 16px;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  button:hover { background: #383c46; }
+  button.secondary { background: transparent; color: var(--ink); }
+  button.secondary:hover { background: var(--accent-soft); }
+  button:disabled { background: #b9bcc2; border-color: #b9bcc2; color: #f2f1ee; opacity: 1; cursor: not-allowed; }
+  button:disabled:hover { background: #b9bcc2; }
+
+  /* ---- Results screen ---- */
+  .score-block { text-align: center; padding: 12px 0 24px; }
+  .score-number { font-size: 52px; font-weight: 700; line-height: 1; }
+  .score-label {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .score-pct { font-size: 15px; color: var(--muted); margin-top: 10px; }
+  .review-item {
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .review-item.miss { border-left: 3px solid var(--bad); }
+  .review-item.hit { border-left: 3px solid var(--good); }
+  .review-q { font-size: 14px; margin-bottom: 6px; }
+  .review-a { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .review-a strong { color: var(--ink); }
+  .review-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    margin: 24px 0 10px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+<div class="sr-only" role="status" id="sr-announce"></div>
+<div class="wrap">
+  <header>
+    <h1>Helpdesk Terminology Trainer</h1>
+    <span class="tag" id="header-tag">study &amp; exam</span>
+  </header>
+  <div class="panel" id="app"></div>
+</div>
+
+<script>
+(function() {
+  var announce = document.getElementById('sr-announce');
+  var app = document.getElementById('app');
+  var headerTag = document.getElementById('header-tag');
+  function say(msg) { announce.textContent = msg; }
+
+  var BANK = [
+    { q: "A user calls saying they \"can't get on the internet.\" What's the first thing to check?", opts: ["Whether their network cable/Wi-Fi is connected", "The color of their desk", "Their favorite browser", "The office thermostat"], correct: 0, note: "Basic connectivity is always step one — confirm the physical or Wi-Fi connection before troubleshooting further." },
+    { q: "What does SLA stand for in a helpdesk context?", opts: ["System Level Access", "Service Level Agreement", "Software Licensing Authority", "Server Load Average"], correct: 1, note: "An SLA defines the expected response and resolution time for a given ticket priority." },
+    { q: "What's the difference between an incident and a service request?", opts: ["They mean the same thing", "An incident is something broken; a request is asking for something new", "A request is always higher priority", "An incident only applies to hardware"], correct: 1, note: "An incident restores a broken service (e.g. printer down); a request is a planned ask (e.g. new software install)." },
+    { q: "A ticket is \"escalated.\" What does that mean?", opts: ["The ticket was closed", "It's passed to a higher tier or more specialized team", "The user cancelled it", "It was marked as spam"], correct: 1, note: "Escalation moves a ticket up when the current tier can't resolve it — usually Tier 1 to Tier 2/3." },
+    { q: "What is Active Directory (AD) primarily used for?", opts: ["Editing photos", "Storing and managing users, computers, and permissions on a network", "Hosting a company website", "Compressing files"], correct: 1, note: "AD is Microsoft's directory service for centrally managing accounts, devices, and access." },
+    { q: "In Active Directory, what is a Domain Controller?", opts: ["A printer driver", "A server that runs AD and handles authentication requests", "A type of firewall", "A user's personal laptop"], correct: 1, note: "The Domain Controller (DC) holds the AD database and verifies logins across the network." },
+    { q: "What is an OU (Organizational Unit) used for in AD?", opts: ["Blocking viruses", "Organizing users/computers into logical groups for management", "Measuring bandwidth", "Encrypting emails"], correct: 1, note: "OUs are like folders in AD, often mirroring departments, used to apply settings like Group Policy." },
+    { q: "What does GPO stand for?", opts: ["Group Policy Object", "General Purpose Output", "Global Password Override", "Group Permission Order"], correct: 0, note: "GPOs push out settings (like desktop restrictions or software installs) to users/computers automatically." },
+    { q: "What does DNS do?", opts: ["Assigns IP addresses automatically", "Translates domain names (like google.com) into IP addresses", "Encrypts network traffic", "Manages user passwords"], correct: 1, note: "DNS is the \"phone book\" of the internet — it maps human-readable names to numeric IP addresses." },
+    { q: "What does DHCP do?", opts: ["Automatically assigns IP addresses to devices on a network", "Filters spam email", "Backs up files nightly", "Manages printer queues"], correct: 0, note: "DHCP hands out IP addresses dynamically so devices don't need manual configuration." },
+    { q: "A user says \"I can't reach any websites, but my coworker can.\" What might you check first?", opts: ["Their DNS settings", "Their keyboard layout", "Their monitor brightness", "The office Wi-Fi password sticker"], correct: 0, note: "A single user losing web access while others work fine often points to a DNS or local network config issue." },
+    { q: "What is VPN short for?", opts: ["Virtual Private Network", "Verified Public Node", "Virtual Personal Number", "Volume Path Navigator"], correct: 0, note: "A VPN creates a secure, encrypted connection over the internet, often used for remote access to company resources." },
+    { q: "What does RDP stand for, and what is it used for?", opts: ["Remote Desktop Protocol — accessing another computer's desktop remotely", "Rapid Data Processing — speeding up file transfers", "Router Default Password — a security setting", "Recovery Disk Partition — restoring a hard drive"], correct: 0, note: "RDP lets you connect to and control another computer's desktop over a network, common for remote support." },
+    { q: "What is phishing?", opts: ["A hardware failure in a router", "A social engineering attack trying to trick users into revealing info", "A type of network cable", "A backup method"], correct: 1, note: "Phishing uses fake emails, texts, or sites to trick people into giving up credentials or sensitive info." },
+    { q: "What's the best first response if a user reports they clicked a suspicious email link?", opts: ["Tell them to ignore it, it's probably fine", "Disconnect the device from the network and report it per company policy", "Restart their monitor", "Delete their email account immediately"], correct: 1, note: "Isolating the device limits potential spread, then follow your organization's incident response process." },
+    { q: "What is a \"patch\" in IT terms?", opts: ["A physical repair kit", "A software update that fixes bugs or security issues", "A type of network cable", "A backup file"], correct: 1, note: "Patches are released by vendors to fix vulnerabilities or bugs in software/operating systems." },
+    { q: "What does MFA stand for?", opts: ["Multi-Factor Authentication", "Managed File Access", "Mainframe Application", "Master File Allocation"], correct: 0, note: "MFA requires two or more verification methods (like a password + phone code) to log in, adding security." },
+    { q: "A user is locked out of their account after too many failed logins. What's the likely fix?", opts: ["Delete and recreate the account", "Unlock the account in Active Directory (or reset the password)", "Reinstall Windows", "Change their email address"], correct: 1, note: "Account lockouts from failed attempts are usually resolved by unlocking in AD, sometimes paired with a password reset." },
+    { q: "What is a firewall's main purpose?", opts: ["Speeding up internet connections", "Filtering network traffic to block unauthorized access", "Cooling down server hardware", "Compressing large files"], correct: 1, note: "A firewall monitors and controls incoming/outgoing traffic based on security rules." },
+    { q: "What is an IP address?", opts: ["A physical mailing address for a data center", "A unique numeric identifier for a device on a network", "A type of encryption key", "The name of a Wi-Fi network"], correct: 1, note: "Every device on a network needs an IP address to send and receive data." },
+    { q: "What's the difference between a public and private IP address?", opts: ["There is no difference", "Private IPs are used within a local network; public IPs are used to communicate on the internet", "Public IPs are always faster", "Private IPs only work overnight"], correct: 1, note: "Private IPs (like 192.168.x.x) stay inside a local network, while a router's public IP represents it to the internet." },
+    { q: "What is a MAC address?", opts: ["A password for Apple computers", "A unique hardware identifier built into a network device", "A type of malware", "A backup file format"], correct: 1, note: "A MAC (Media Access Control) address is a fixed identifier burned into a device's network hardware." },
+    { q: "What does \"ping\" a device mean, in troubleshooting?", opts: ["Sending a test signal to check if a device is reachable on the network", "Restarting a device remotely", "Encrypting a file", "Installing an update"], correct: 0, note: "Ping sends small packets to a device and measures if/how fast it responds — a basic connectivity test." },
+    { q: "What is the purpose of a knowledge base (KB) in a helpdesk?", opts: ["Storing employee salaries", "A searchable library of solutions and documentation for common issues", "Tracking hardware purchases", "Managing email spam filters"], correct: 1, note: "A KB lets techs (and sometimes users) quickly find documented fixes instead of solving the same issue from scratch each time." },
+    { q: "What is \"root cause\" in troubleshooting?", opts: ["The first person who reported the issue", "The underlying reason an issue happened, not just its symptom", "The most expensive fix available", "The server's physical location"], correct: 1, note: "Fixing symptoms (like restarting a service) isn't the same as finding and fixing why it broke in the first place." },
+    { q: "A user's computer shows a \"Blue Screen of Death\" (BSOD). What does this generally indicate?", opts: ["The screen brightness is too low", "A serious system-level Windows crash, often hardware or driver related", "The user needs a password reset", "Normal shutdown behavior"], correct: 1, note: "A BSOD signals a critical error Windows can't recover from — the stop code shown can help identify the cause." },
+    { q: "What is \"Safe Mode\" used for when troubleshooting Windows?", opts: ["Browsing the internet more securely", "Starting Windows with only essential drivers/services to isolate a problem", "Encrypting the hard drive", "Blocking all USB devices"], correct: 1, note: "Safe Mode helps determine if an issue is caused by a third-party driver or software by loading a minimal environment." },
+    { q: "What does \"asset management\" refer to in IT?", opts: ["Managing company stock investments", "Tracking hardware/software inventory an organization owns", "Backing up databases", "Assigning parking spots"], correct: 1, note: "Asset management tracks devices, licenses, and equipment — important for support, budgeting, and security." },
+    { q: "What is a \"change management\" process used for?", opts: ["Changing employee job titles", "A formal process for reviewing and approving changes to systems before they're made", "Updating the company logo", "Managing PTO requests"], correct: 1, note: "Change management reduces risk by requiring review/approval before changes go into a live environment." },
+    { q: "What does \"uptime\" measure?", opts: ["How long a system has been running without failure/downtime", "How fast a computer boots", "How many users are logged in", "The speed of a printer"], correct: 0, note: "Uptime is often tracked as a percentage (e.g. 99.9%) as part of SLAs for critical systems." },
+    { q: "A shared network printer stops working for the whole office. What's a good first step?", opts: ["Reinstall the printer driver on every single computer immediately", "Check if the print spooler service and printer itself are online", "Buy a new printer", "Ignore it, it will fix itself"], correct: 1, note: "A stuck print spooler or an offline printer/network issue is the most common cause of office-wide print failures." },
+    { q: "What is BYOD short for?", opts: ["Bring Your Own Device", "Backup Your Own Data", "Build Your Own Domain", "Block Your Own Downloads"], correct: 0, note: "BYOD policies govern employees using personal devices (phones, laptops) to access company resources." },
+    { q: "What does \"latency\" refer to in networking?", opts: ["The total storage capacity of a drive", "The delay between sending and receiving data over a network", "The number of users on a network", "The brand of a router"], correct: 1, note: "High latency means noticeable lag — common complaint in video calls or online gaming." },
+    { q: "What is the purpose of a backup?", opts: ["Speeding up a computer", "Creating a copy of data so it can be restored if lost or corrupted", "Blocking unauthorized logins", "Compressing video files"], correct: 1, note: "Backups protect against data loss from hardware failure, accidental deletion, or attacks like ransomware." },
+    { q: "What's a reasonable first troubleshooting step for \"my computer is running very slowly\"?", opts: ["Immediately reinstall the entire operating system", "Check Task Manager for high CPU/memory usage and recent changes", "Replace the monitor", "Change the user's desktop wallpaper"], correct: 1, note: "Checking resource usage and recent changes (updates, new software) is a low-risk first diagnostic step before drastic fixes." }
+  ];
+
+  var GLOSSARY = [
+    { term: "Ticket", def: "A recorded request or issue in a helpdesk system, tracked from creation to resolution." },
+    { term: "SLA (Service Level Agreement)", def: "An agreed target for how quickly a ticket of a given priority should be responded to or resolved." },
+    { term: "Incident", def: "An unplanned interruption or reduction in quality of a service — something that is broken and needs fixing." },
+    { term: "Service Request", def: "A formal ask for something new or standard, like a software install or new account — not something broken." },
+    { term: "Escalation", def: "Passing a ticket to a higher support tier or more specialized team when it can't be resolved at the current level." },
+    { term: "Tier 1 / Tier 2 / Tier 3 Support", def: "Levels of support staff, from general frontline help (Tier 1) to specialized, in-depth technical experts (Tier 3)." },
+    { term: "Active Directory (AD)", def: "Microsoft's directory service for centrally storing and managing users, computers, and permissions across a network." },
+    { term: "Domain Controller (DC)", def: "A server that runs Active Directory and handles authentication requests for a domain." },
+    { term: "Organizational Unit (OU)", def: "A container within Active Directory used to organize users and computers, often mirroring departments." },
+    { term: "Group Policy Object (GPO)", def: "A set of rules or configurations automatically applied to users/computers in Active Directory, such as security settings or software deployment." },
+    { term: "DNS (Domain Name System)", def: "The system that translates human-readable domain names (like example.com) into numeric IP addresses." },
+    { term: "DHCP (Dynamic Host Configuration Protocol)", def: "A protocol that automatically assigns IP addresses to devices when they join a network." },
+    { term: "VPN (Virtual Private Network)", def: "A secure, encrypted connection over the internet, often used to access company resources remotely." },
+    { term: "RDP (Remote Desktop Protocol)", def: "A Microsoft protocol that lets a user connect to and control another computer's desktop remotely." },
+    { term: "Phishing", def: "A social engineering attack that uses fake emails, texts, or websites to trick people into revealing sensitive information." },
+    { term: "Malware", def: "Malicious software designed to damage, disrupt, or gain unauthorized access to a system." },
+    { term: "Patch", def: "A software update released by a vendor to fix bugs or close security vulnerabilities." },
+    { term: "MFA (Multi-Factor Authentication)", def: "A login process that requires two or more forms of verification, such as a password plus a phone code." },
+    { term: "Firewall", def: "A security system that monitors and filters incoming and outgoing network traffic based on defined rules." },
+    { term: "IP Address", def: "A unique numeric identifier assigned to a device so it can send and receive data on a network." },
+    { term: "Public IP vs Private IP", def: "A private IP is used only within a local network; a public IP is used to identify a network on the wider internet." },
+    { term: "MAC Address", def: "A unique hardware identifier permanently assigned to a device's network interface." },
+    { term: "Ping", def: "A basic network test that sends a signal to a device to check if it's reachable and measure response time." },
+    { term: "Latency", def: "The delay between sending and receiving data over a network, often felt as lag in calls or games." },
+    { term: "Bandwidth", def: "The maximum amount of data that can be transferred over a network connection in a given time." },
+    { term: "Knowledge Base (KB)", def: "A searchable library of documented solutions, guides, and common fixes used to speed up support." },
+    { term: "Root Cause", def: "The underlying reason an issue occurred, as opposed to just its visible symptom." },
+    { term: "BSOD (Blue Screen of Death)", def: "A critical Windows error screen indicating a serious system-level crash, often hardware or driver related." },
+    { term: "Safe Mode", def: "A minimal Windows startup mode that loads only essential drivers and services, used to isolate the cause of a problem." },
+    { term: "Asset Management", def: "The practice of tracking an organization's hardware, software, and licenses." },
+    { term: "Change Management", def: "A formal process for reviewing and approving changes to systems before they are made, to reduce risk." },
+    { term: "Uptime / Downtime", def: "Uptime is the amount of time a system runs without failure; downtime is time it's unavailable, often tracked for SLAs." },
+    { term: "Print Spooler", def: "A Windows service that manages print jobs sent to a printer; a common cause of office-wide printing issues when it fails." },
+    { term: "BYOD (Bring Your Own Device)", def: "A policy allowing employees to use personal devices, like phones or laptops, to access company systems." },
+    { term: "Backup", def: "A copy of data stored separately so it can be restored if the original is lost, corrupted, or deleted." },
+    { term: "Task Manager", def: "A Windows utility showing running processes and resource usage (CPU, memory), useful for diagnosing slow performance." }
+  ];
+
+  var state = {
+    screen: 'menu',
+    mode: null,
+    questions: [],
+    index: 0,
+    selected: null,
+    answers: [], // {qIndex, selected, correct}
+    timerId: null,
+    secondsLeft: 0
+  };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function startStudy() {
+    state.mode = 'study';
+    state.questions = shuffle(BANK);
+    state.index = 0;
+    state.selected = null;
+    state.answers = [];
+    headerTag.textContent = 'study mode';
+    renderQuestion();
+  }
+
+  function startExam() {
+    state.mode = 'exam';
+    var count = Math.min(20, BANK.length);
+    state.questions = shuffle(BANK).slice(0, count);
+    state.index = 0;
+    state.selected = null;
+    state.answers = [];
+    state.secondsLeft = 60 * 12; // 12 minute exam
+    headerTag.textContent = 'exam mode';
+    renderQuestion();
+    startTimer();
+  }
+
+  function startTimer() {
+    clearInterval(state.timerId);
+    state.timerId = setInterval(function() {
+      state.secondsLeft--;
+      updateTimerDisplay();
+      if (state.secondsLeft <= 0) {
+        clearInterval(state.timerId);
+        finishExam();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    var el = document.getElementById('timer-display');
+    if (!el) return;
+    var m = Math.floor(state.secondsLeft / 60);
+    var s = state.secondsLeft % 60;
+    el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    el.className = 'timer' + (state.secondsLeft <= 60 ? ' low' : '');
+  }
+
+  function renderMenu() {
+    clearInterval(state.timerId);
+    headerTag.textContent = 'study & exam';
+    app.innerHTML = '';
+    var grid = document.createElement('div');
+    grid.className = 'mode-grid';
+
+    var study = document.createElement('div');
+    study.className = 'mode-card';
+    study.innerHTML = '<h3>Study mode <span class="mode-icon">practice</span></h3>' +
+      '<p>Go through all ' + BANK.length + ' questions in random order, one at a time, with an explanation shown right after each answer. No time limit, no score pressure.</p>';
+    study.addEventListener('click', startStudy);
+
+    var exam = document.createElement('div');
+    exam.className = 'mode-card';
+    exam.innerHTML = '<h3>Exam mode <span class="mode-icon exam">timed</span></h3>' +
+      '<p>20 random questions, 12-minute timer, no feedback until you finish. Get a final score and a full review of what you missed.</p>';
+    exam.addEventListener('click', startExam);
+
+    var glossary = document.createElement('div');
+    glossary.className = 'mode-card';
+    glossary.innerHTML = '<h3>Glossary <span class="mode-icon glossary">reference</span></h3>' +
+      '<p>Browse all ' + GLOSSARY.length + ' terms and their plain-English definitions in one searchable list. No quiz — just a reference to read through or look things up.</p>';
+    glossary.addEventListener('click', function() { renderGlossary(); });
+
+    grid.appendChild(study);
+    grid.appendChild(exam);
+    grid.appendChild(glossary);
+    app.appendChild(grid);
+
+    var note = document.createElement('p');
+    note.className = 'intro-note';
+    note.textContent = 'Covers core helpdesk vocabulary: tickets & SLAs, Active Directory basics, networking (DNS/DHCP/VPN), security terms, and everyday troubleshooting language.';
+    app.appendChild(note);
+  }
+
+  function renderGlossary() {
+    clearInterval(state.timerId);
+    headerTag.textContent = 'glossary';
+    app.innerHTML = '';
+
+    var search = document.createElement('input');
+    search.type = 'text';
+    search.className = 'glossary-search';
+    search.placeholder = 'Search terms, e.g. \"DNS\" or \"phishing\"...';
+    app.appendChild(search);
+
+    var list = document.createElement('div');
+    list.className = 'glossary-list';
+    app.appendChild(list);
+
+    var sorted = GLOSSARY.slice().sort(function(a, b) { return a.term.localeCompare(b.term); });
+
+    function renderList(filterText) {
+      list.innerHTML = '';
+      var f = filterText.trim().toLowerCase();
+      var results = sorted.filter(function(g) {
+        return !f || g.term.toLowerCase().indexOf(f) !== -1 || g.def.toLowerCase().indexOf(f) !== -1;
+      });
+      if (results.length === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'glossary-empty';
+        empty.textContent = 'No terms match "' + filterText + '".';
+        list.appendChild(empty);
+        return;
+      }
+      results.forEach(function(g) {
+        var item = document.createElement('div');
+        item.className = 'glossary-item';
+        var term = document.createElement('div');
+        term.className = 'glossary-term';
+        term.textContent = g.term;
+        var def = document.createElement('div');
+        def.className = 'glossary-def';
+        def.textContent = g.def;
+        item.appendChild(term);
+        item.appendChild(def);
+        list.appendChild(item);
+      });
+    }
+    renderList('');
+    search.addEventListener('input', function() { renderList(search.value); });
+
+    var navRow = document.createElement('div');
+    navRow.className = 'nav-row';
+    var backBtn = document.createElement('button');
+    backBtn.className = 'secondary';
+    backBtn.textContent = '← Back to menu';
+    backBtn.addEventListener('click', function() { renderMenu(); });
+    navRow.appendChild(backBtn);
+    app.appendChild(navRow);
+  }
+
+  function renderQuestion() {
+    app.innerHTML = '';
+    var q = state.questions[state.index];
+    var total = state.questions.length;
+
+    var progressRow = document.createElement('div');
+    progressRow.className = 'progress-row';
+    var left = document.createElement('span');
+    left.textContent = 'Question ' + (state.index + 1) + ' of ' + total;
+    progressRow.appendChild(left);
+    if (state.mode === 'exam') {
+      var timer = document.createElement('span');
+      timer.id = 'timer-display';
+      timer.className = 'timer';
+      progressRow.appendChild(timer);
+    }
+    app.appendChild(progressRow);
+    if (state.mode === 'exam') updateTimerDisplay();
+
+    var bar = document.createElement('div');
+    bar.className = 'progress-bar';
+    var fill = document.createElement('div');
+    fill.className = 'progress-bar-fill';
+    fill.style.width = (((state.index) / total) * 100) + '%';
+    bar.appendChild(fill);
+    app.appendChild(bar);
+
+    var qText = document.createElement('p');
+    qText.className = 'question-text';
+    qText.textContent = q.q;
+    app.appendChild(qText);
+
+    var optionsWrap = document.createElement('div');
+    optionsWrap.className = 'options';
+    var letters = ['A', 'B', 'C', 'D'];
+    var answered = state.mode === 'study' && state.selected !== null;
+
+    q.opts.forEach(function(opt, i) {
+      var btn = document.createElement('button');
+      btn.className = 'option';
+      btn.innerHTML = '<span class="letter">' + letters[i] + '</span><span>' + opt + '</span>';
+
+      if (state.mode === 'study' && answered) {
+        btn.disabled = true;
+        if (i === q.correct) btn.classList.add('correct');
+        else if (i === state.selected) btn.classList.add('incorrect');
+      }
+      if (state.mode === 'exam' && state.selected === i) {
+        btn.classList.add('selected');
+      }
+
+      btn.addEventListener('click', function() {
+        if (state.mode === 'study') {
+          if (state.selected !== null) return;
+          state.selected = i;
+          say(i === q.correct ? 'Correct.' : 'Incorrect. Explanation shown below.');
+          renderQuestion();
+        } else {
+          state.selected = i;
+          renderQuestion();
+        }
+      });
+      optionsWrap.appendChild(btn);
+    });
+    app.appendChild(optionsWrap);
+
+    if (state.mode === 'study' && answered) {
+      var explain = document.createElement('div');
+      explain.className = 'explain' + (state.selected !== q.correct ? ' wrong' : '');
+      explain.textContent = q.note;
+      app.appendChild(explain);
+    }
+
+    var navRow = document.createElement('div');
+    navRow.className = 'nav-row';
+
+    var backBtn = document.createElement('button');
+    backBtn.className = 'secondary';
+    backBtn.textContent = '← Exit to menu';
+    backBtn.addEventListener('click', function() {
+      state.screen = 'menu';
+      renderMenu();
+    });
+
+    var nextBtn = document.createElement('button');
+    var isLast = state.index === total - 1;
+
+    if (state.mode === 'study') {
+      nextBtn.textContent = isLast ? 'Finish' : 'Next question →';
+      nextBtn.disabled = state.selected === null;
+      nextBtn.addEventListener('click', function() {
+        state.answers.push({ q: q, selected: state.selected, correct: state.selected === q.correct });
+        state.selected = null;
+        if (isLast) { showResults(); }
+        else { state.index++; renderQuestion(); }
+      });
+    } else {
+      nextBtn.textContent = isLast ? 'Submit exam' : 'Next question →';
+      nextBtn.disabled = state.selected === null;
+      nextBtn.addEventListener('click', function() {
+        state.answers.push({ q: q, selected: state.selected, correct: state.selected === q.correct });
+        state.selected = null;
+        if (isLast) { finishExam(); }
+        else { state.index++; renderQuestion(); }
+      });
+    }
+
+    navRow.appendChild(backBtn);
+    navRow.appendChild(nextBtn);
+    app.appendChild(navRow);
+  }
+
+  function finishExam() {
+    clearInterval(state.timerId);
+    // if timer ran out before last question answered, fill remaining as unanswered/incorrect
+    var answeredCount = state.answers.length;
+    for (var i = answeredCount; i < state.questions.length; i++) {
+      state.answers.push({ q: state.questions[i], selected: null, correct: false });
+    }
+    showResults();
+  }
+
+  function showResults() {
+    clearInterval(state.timerId);
+    headerTag.textContent = state.mode + ' — results';
+    app.innerHTML = '';
+
+    var correctCount = state.answers.filter(function(a) { return a.correct; }).length;
+    var total = state.answers.length;
+    var pct = Math.round((correctCount / total) * 100);
+
+    var scoreBlock = document.createElement('div');
+    scoreBlock.className = 'score-block';
+    var num = document.createElement('div');
+    num.className = 'score-number';
+    num.textContent = correctCount + ' / ' + total;
+    var label = document.createElement('div');
+    label.className = 'score-label';
+    label.textContent = state.mode === 'exam' ? 'exam score' : 'study session score';
+    var pctLine = document.createElement('div');
+    pctLine.className = 'score-pct';
+    pctLine.textContent = pct + '% correct — ' + scoreMessage(pct);
+    scoreBlock.appendChild(num);
+    scoreBlock.appendChild(label);
+    scoreBlock.appendChild(pctLine);
+    app.appendChild(scoreBlock);
+
+    var missed = state.answers.filter(function(a) { return !a.correct; });
+    if (missed.length > 0) {
+      var missTitle = document.createElement('div');
+      missTitle.className = 'review-title';
+      missTitle.textContent = 'Review — ' + missed.length + ' missed';
+      app.appendChild(missTitle);
+      missed.forEach(function(a) {
+        app.appendChild(buildReviewItem(a, false));
+      });
+    }
+
+    var hit = state.answers.filter(function(a) { return a.correct; });
+    if (hit.length > 0) {
+      var hitTitle = document.createElement('div');
+      hitTitle.className = 'review-title';
+      hitTitle.textContent = 'Answered correctly — ' + hit.length;
+      app.appendChild(hitTitle);
+      hit.forEach(function(a) {
+        app.appendChild(buildReviewItem(a, true));
+      });
+    }
+
+    var navRow = document.createElement('div');
+    navRow.className = 'nav-row';
+    var menuBtn = document.createElement('button');
+    menuBtn.className = 'secondary';
+    menuBtn.textContent = '← Back to menu';
+    menuBtn.addEventListener('click', function() { renderMenu(); });
+    var retryBtn = document.createElement('button');
+    retryBtn.textContent = state.mode === 'exam' ? 'Retake exam' : 'Study again';
+    retryBtn.addEventListener('click', function() {
+      if (state.mode === 'exam') startExam(); else startStudy();
+    });
+    navRow.appendChild(menuBtn);
+    navRow.appendChild(retryBtn);
+    app.appendChild(navRow);
+
+    say('Session complete. Score: ' + correctCount + ' out of ' + total + '.');
+  }
+
+  function scoreMessage(pct) {
+    if (pct === 100) return "perfect score.";
+    if (pct >= 85) return "strong grasp of the material.";
+    if (pct >= 70) return "solid, with a few gaps to review.";
+    if (pct >= 50) return "getting there — review the missed terms below.";
+    return "worth another pass through study mode.";
+  }
+
+  function buildReviewItem(a, isHit) {
+    var letters = ['A', 'B', 'C', 'D'];
+    var item = document.createElement('div');
+    item.className = 'review-item ' + (isHit ? 'hit' : 'miss');
+    var qEl = document.createElement('div');
+    qEl.className = 'review-q';
+    qEl.textContent = a.q.q;
+    var ansEl = document.createElement('div');
+    ansEl.className = 'review-a';
+    var yourAnswer = a.selected === null ? 'No answer selected' : letters[a.selected] + '. ' + a.q.opts[a.selected];
+    var correctAnswer = letters[a.q.correct] + '. ' + a.q.opts[a.q.correct];
+    if (isHit) {
+      ansEl.innerHTML = '<strong>Your answer:</strong> ' + yourAnswer;
+    } else {
+      ansEl.innerHTML = '<strong>Your answer:</strong> ' + yourAnswer + '<br><strong>Correct answer:</strong> ' + correctAnswer + '<br>' + a.q.note;
+    }
+    item.appendChild(qEl);
+    item.appendChild(ansEl);
+    return item;
+  }
+
+  renderMenu();
+})();
+</script>
+</body>
+</html>
